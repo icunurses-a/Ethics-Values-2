@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار القيم والأخلاق - النسخة المعمارية</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { tajawal: ['Tajawal', 'sans-serif'] },
+                    colors: {
+                        emerald: { 900: '#022c22', 800: '#064e3b', 700: '#047857', 500: '#10b981' },
+                        gold: { 500: '#f59e0b', 600: '#d97706', 400: '#fbbf24' }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background-color: #0f172a; overflow-x: hidden; }
+        
+        /* الخلفية الهندسية الإسلامية */
+        .islamic-geo-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;
+            background-image: 
+                radial-gradient(circle at 100% 50%, transparent 20%, rgba(16, 185, 129, 0.05) 21%, transparent 21%),
+                radial-gradient(circle at 0% 50%, transparent 20%, rgba(245, 158, 11, 0.05) 21%, transparent 21%),
+                linear-gradient(45deg, rgba(255,255,255,0.02) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.02) 75%, rgba(255,255,255,0.02)),
+                linear-gradient(45deg, rgba(255,255,255,0.02) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.02) 75%, rgba(255,255,255,0.02));
+            background-size: 100px 100px, 100px 100px, 50px 50px, 50px 50px;
+            background-position: 0 0, 0 0, 0 0, 25px 25px;
+            animation: bgMove 60s linear infinite;
+        }
+        @keyframes bgMove { to { background-position: 1000px 0, -1000px 0, 0 1000px, 25px -975px; } }
+
+        /* تأثير الزجاج */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* تأثيرات الأزرار */
+        .option-btn { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden; }
+        .option-btn:hover:not(:disabled) { transform: translateY(-3px); border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.05); }
+        .option-btn:disabled { cursor: not-allowed; }
+        
+        .correct-answer {
+            background: rgba(16, 185, 129, 0.15) !important; border-color: #10b981 !important; color: #a7f3d0 !important;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4), inset 0 0 10px rgba(16, 185, 129, 0.1);
+        }
+        .wrong-answer {
+            background: rgba(239, 68, 68, 0.15) !important; border-color: #ef4444 !important; color: #fecaca !important;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4), inset 0 0 10px rgba(239, 68, 68, 0.1);
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+
+        /* حركات الانتقال */
+        .fade-enter-active, .fade-leave-active { transition: all 0.4s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(20px); }
+        
+        .scale-enter-active { transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .scale-enter-from { opacity: 0; transform: scale(0.8); }
+        
+        .slide-enter-active { transition: all 0.4s ease-out; }
+        .slide-leave-active { transition: all 0.3s ease-in; }
+        .slide-enter-from { transform: translateX(-30px); opacity: 0; }
+        .slide-leave-to { transform: translateX(30px); opacity: 0; }
+
+        /* مؤقت دائري */
+        .timer-circle { transition: stroke-dashoffset 1s linear; }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen flex items-center justify-center p-4 relative">
+
+<div class="islamic-geo-bg"></div>
+
+<div id="app" class="w-full max-w-3xl relative z-10">
+    
+    <!-- شاشة البداية -->
+    <transition name="scale">
+        <div v-if="screen === 'start'" class="glass-card rounded-3xl p-8 md:p-12 text-center border-t-4 border-gold-500">
+            <div class="mb-8 relative inline-block">
+                <div class="absolute inset-0 bg-emerald-500 opacity-20 blur-xl rounded-full"></div>
+                <svg class="w-24 h-24 mx-auto text-emerald-500 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+            </div>
+            
+            <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-l from-emerald-400 to-gold-400 mb-4">بسم الله الرحمن الرحيم</h1>
+            <h2 class="text-2xl font-bold text-gray-300 mb-8">اختبار مقرر القيم والأخلاق</h2>
+            
+            <div class="bg-black/30 rounded-2xl p-6 mb-10 max-w-md mx-auto space-y-4 border border-white/5">
+                <div class="flex justify-between items-center border-b border-white/10 pb-3"><span class="text-gray-400">عدد الأسئلة:</span> <span class="font-bold text-gold-400">{{ questions.length }} سؤال</span></div>
+                <div class="flex justify-between items-center border-b border-white/10 pb-3"><span class="text-gray-400">الوقت لكل سؤال:</span> <span class="font-bold text-gold-400">30 ثانية</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-400">المستوى:</span> <span class="font-bold text-red-400">تحليلي متقدم</span></div>
+            </div>
+
+            <button @click="startQuiz" class="bg-gradient-to-l from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold py-4 px-12 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all duration-300 transform hover:scale-105 text-xl border border-emerald-400/30">
+                ابدأ الاختبار
+            </button>
+        </div>
+    </transition>
+
+    <!-- شاشة الأسئلة -->
+    <transition name="fade" mode="out-in">
+        <div v-if="screen === 'quiz'" class="glass-card rounded-3xl overflow-hidden border-t-4 border-emerald-500" :key="currentIndex">
+            
+            <div class="p-6 md:p-8 bg-gradient-to-l from-black/40 to-transparent flex justify-between items-center border-b border-white/10">
+                <div class="font-bold text-lg"><span class="text-emerald-400">السؤال</span> {{ currentIndex + 1 }} / {{ questions.length }}</div>
+                <div class="font-bold text-lg"><span class="text-gold-400">الدرجة:</span> {{ score }}</div>
+                
+                <!-- المؤقت الدائري -->
+                <div class="relative w-14 h-14">
+                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="40" stroke="rgba(255,255,255,0.1)" stroke-width="8" fill="none"></circle>
+                        <circle cx="50" cy="50" r="40" :stroke="timerColor" stroke-width="8" fill="none" stroke-linecap="round" class="timer-circle" :stroke-dasharray="circumference" :stroke-dashoffset="timerOffset"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex items-center justify-center font-extrabold text-lg" :class="timer <= 5 ? 'text-red-400' : 'text-white'">{{ timer }}</div>
+                </div>
+            </div>
+
+            <div class="p-6 md:p-10">
+                <h3 class="text-xl md:text-2xl font-bold mb-8 leading-relaxed text-gray-100 min-h-[80px]">{{ currentQuestion.q }}</h3>
+                
+                <transition-group name="slide" tag="div" class="space-y-4">
+                    <button 
+                        v-for="(option, index) in currentQuestion.shuffledOptions" 
+                        :key="option"
+                        @click="selectAnswer(index)"
+                        :disabled="isAnswered"
+                        :class="{
+                            'correct-answer': isAnswered && index === currentQuestion.newCorrectIndex,
+                            'wrong-answer': isAnswered && index === selectedOption && index !== currentQuestion.newCorrectIndex
+                        }"
+                        class="option-btn w-full text-right p-5 border-2 border-white/10 rounded-2xl bg-white/5 font-semibold text-gray-200 flex items-center gap-4"
+                    >
+                        <span class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white font-bold text-sm shrink-0 border border-white/5">
+                            {{ ['أ','ب','ج','د'][index] }}
+                        </span>
+                        <span class="text-lg">{{ option }}</span>
+                    </button>
+                </transition-group>
+
+                <div v-if="isAnswered" class="mt-8 text-center">
+                    <button @click="nextQuestion" class="bg-gradient-to-l from-gold-600 to-gold-500 hover:from-gold-500 hover:to-gold-400 text-black font-bold py-3 px-10 rounded-2xl shadow-lg shadow-gold-500/20 transition-all duration-300 transform hover:scale-105 text-lg">
+                        {{ currentIndex === questions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي ﷼' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- شاشة النتيجة -->
+    <transition name="scale">
+        <div v-if="screen === 'result'" class="glass-card rounded-3xl p-8 md:p-12 text-center border-t-4" :class="percentage >= 90 ? 'border-gold-500' : 'border-emerald-500'">
+            <h2 class="text-4xl font-black text-gray-100 mb-8">انتهى الاختبار!</h2>
+            
+            <div class="relative w-48 h-48 mx-auto mb-8">
+                <svg class="w-full h-full" viewBox="0 0 100 100">
+                    <circle class="text-white/5" stroke-width="8" cx="50" cy="50" r="40" fill="transparent" stroke="currentColor"></circle>
+                    <circle class="text-emerald-500" stroke-width="8" stroke-linecap="round" cx="50" cy="50" r="40" fill="transparent" stroke="currentColor" :stroke-dasharray="circumference" :stroke-dashoffset="strokeDashoffset" transform="rotate(-90 50 50)" style="transition: stroke-dashoffset 1.5s ease-in-out;"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span class="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-l from-emerald-400 to-gold-400">{{ percentage }}%</span>
+                    <span class="text-sm text-gray-400">الدرجة النهائية</span>
+                </div>
+            </div>
+
+            <p class="text-xl font-bold text-gray-300 mb-8 min-h-[30px]">{{ resultMessage }}</p>
+
+            <div class="flex flex-col md:flex-row justify-center gap-4">
+                <button @click="showReview" class="bg-white/10 hover:bg-white/20 text-white font-bold py-3 px-8 rounded-2xl border border-white/10 transition-all">
+                    مراجعة الإجابات
+                </button>
+                <button @click="resetQuiz" class="bg-gradient-to-l from-emerald-600 to-emerald-500 text-white font-bold py-3 px-8 rounded-2xl shadow-lg transition-all">
+                    إعادة الاختبار
+                </button>
+            </div>
+        </div>
+    </transition>
+
+    <!-- شاشة المراجعة -->
+    <transition name="scale">
+        <div v-if="screen === 'review'" class="space-y-4">
+            <div class="glass-card rounded-3xl p-6 text-center border-t-4 border-gold-500">
+                <h2 class="text-3xl font-black text-gray-100">مراجعة الإجابات</h2>
+            </div>
+
+            <div v-for="(answer, index) in userAnswers" :key="index" class="glass-card rounded-2xl p-6 border-r-4" :class="answer.isCorrect ? 'border-emerald-500' : 'border-red-500'">
+                <div class="flex justify-between items-start mb-2">
+                    <h4 class="font-bold text-gray-200 text-lg">سؤال {{ index + 1 }} <span class="text-sm text-gray-500">(الوحدة: {{ answer.unit }})</span></h4>
+                    <span v-if="answer.isCorrect" class="text-emerald-400 font-bold bg-emerald-500/10 px-3 py-1 rounded-full text-sm">✅ صحيح</span>
+                    <span v-else class="text-red-400 font-bold bg-red-500/10 px-3 py-1 rounded-full text-sm">❌ خطأ</span>
+                </div>
+                <p class="text-gray-300 mb-4 leading-relaxed">{{ answer.question }}</p>
+                <div class="bg-black/30 rounded-xl p-4 text-sm space-y-2 border border-white/5">
+                    <p><span class="font-bold text-gray-500">إجابتك:</span> <span :class="answer.isCorrect ? 'text-emerald-300' : 'text-red-300'">{{ answer.selected }}</span></p>
+                    <p v-if="!answer.isCorrect"><span class="font-bold text-gray-500">الصحيحة:</span> <span class="text-emerald-300">{{ answer.correct }}</span></p>
+                </div>
+            </div>
+
+            <div class="text-center mt-8 mb-4">
+                <button @click="resetQuiz" class="bg-gradient-to-l from-gold-600 to-gold-500 text-black font-bold py-3 px-10 rounded-2xl shadow-lg transition-all transform hover:scale-105">
+                    إغلاق وإعادة
+                </button>
+            </div>
+        </div>
+    </transition>
+</div>
+
+<script>
+    const { createApp, ref, computed, onMounted, onUnmounted } = Vue;
+
+    createApp({
+        setup() {
+            const questionsDB = [
+                { q: "وفقاً لتعريف الجرجاني، إذا بذل الإنسان ماله تكلفاً ورياءً وليس سجية، فهل يسمى ذلك خلقاً؟", options: ["نعم، لأن الفعل ظهر منه", "لا، لأن الخلق必须是 هيئة راسخة تصدر بسهولة", "نعم، إذا كان الفعل محللاً", "لا، لأن المال ليس من الأخلاق"], correct: 1, unit: "الأولى" },
+                { q: "قال تعالى: (وَإِذَا خَاطَبَهُمُ الْجَاهِلُونَ قَالُوا سَلَامًا). هذه الآية تدل على أي مصدر من مصادر الأخلاق؟", options: ["المصدر الفطري", "المصدر العقلي", "المصدر الإيماني الجزائي", "المصدر التعليمي المكتسب"], correct: 2, unit: "الأولى" },
+                { q: "عندما أخبر النبي ﷺ عبد القيس بأن فيه خلتين يحبهما الله (الحلم والأناة)، فأجاب: يا رسول الله! أنا أتخلق بهما أم الله جبلني عليهما؟ ماذا كان الرد النبوي؟", options: ["بل الله جبلك عليهما", "أنت تتخلق بهما", "هما خلتان مكتسبتان", "لا فرق بين الفطرة والاكتساب"], correct: 0, unit: "الأولى" },
+                { q: "التفاوت بين الناس في الطباع الخلقية كتفاوت معادن الذهب والفضة، يدل على أن الأخلاق من حيث الأصل:", options: ["عقلية بحتة", "تعليمية مكتسبة", "فطرية ثابتة", "تتغير بتغير الزمان"], correct: 2, unit: "الأولى" },
+                { q: "وفقاً للمقرر، لو لم يكن الإنسان قادراً على اكتساب الفاضلة وتجنب الذميمة لكان ذلك منافياً لأصل من أصول التكليف وهو:", options: ["الابتلاء", "الرحمة", "العقل", "الشرع"], correct: 0, unit: "الأولى" },
+                { q: "أي من الخصال التالية تمثل الفارق الجوهري بين الضمير الفطري الأخلاقي عند المسلم وغيره؟", options: ["قوة الدافع العقلي", "الانطلاق من الدافع الإيماني ومراقبة الله", "الاستحسان الاجتماعي", "الخوف من القانون"], correct: 1, unit: "الأولى" },
+                { q: "في الخصائص الأخلاقية، تأتي وسطية الإسلام بين اليهود والنصارى في مسألة المال والعبادة، فما هو موقف الإسلام؟", options: ["الزهد المطلق كالنصارى", "السعي بأي وسيلة للمال كاليهود", "ابتغاء وجه الله في الدنيا دون الرهبانية ولا الإسراف", "تحريم التجارة"], correct: 2, unit: "الأولى" },
+                { q: "عقوبة السرقة في الإسلام شرعت كضرورة شرعية وإنسانية لحفظ المجتمع، وهذا يندرج تحت أي خاصية؟", options: ["الشمول", "الثبات", "الارتباط بين الأخلاق والثواب والعقاب", "الوسطية"], correct: 2, unit: "الأولى" },
+                { q: "قال ابن القيم: 'ومن عقوبات المعاصي ذهاب الحياء الذي هو مادة حياة القلب'، يدل هذا على أن الحياء:", options: ["خلق غريزي لا يتأثر بالمعاصي", "أصل كل خير وذهابه ذهاب للخير أجمعه", "فرع عن الشجاعة", "يتزايد بالمعاصي"], correct: 1, unit: "الأولى" },
+                { q: "استدلال خديجة رضي الله عنها على استحالة إخزاء الله للنبي ﷺ كان استدلالاً:", options: ["غريزياً", "استقرائياً لأصول مكارم الأخلاق", "نصياً من التوراة", "عقلياً محضاً"], correct: 1, unit: "الأولى" },
+                { q: "عندما قال النبي ﷺ: 'إنما بعثت لأتمم مكارم الأخلاق'، هل يعني ذلك أن الأخلاق في الجاهلية كانت معدومة؟", options: ["نعم، بدأتها من العدم", "لا، بل أكملتها ونميتها لأن أصلها فطري موجود", "نعم، الجاهلية لم تعرف الأخلاق", "المقصود الأخلاق التعبدية فقط"], correct: 1, unit: "الأولى" },
+                { q: "وفقاً لتعريف الراغب الأصفهاني، الصدق هو:", options: ["مطابقة الخبر للواقع فقط", "مطابقة الضمير والمخبر عنه معاً", "القول الحسن", "ترك الكذب في المزاح"], correct: 1, unit: "الأولى" },
+                { q: "من ثمار الصدق في المعاملات المالية قوله ﷺ: 'البيّعان بالخيار ما لم يتفرقا...'، ما شرط البركة في البيع وفقاً للحديث؟", options: ["سرعة البيع", "الصدق والبيان", "كتمان العيوب للمشتري", "الغبن في الثمن"], correct: 1, unit: "الأولى" },
+                { q: "من الكذب ما هو أفحش من غيره، ما هو أفحش الكذب وفقاً للمقرر؟", options: ["الكذب على الزوجة", "الكذب على الله ورسوله", "الكذب في المزاح", "الكذب في الشهادة"], correct: 1, unit: "الأولى" },
+                { q: "يقول المقرر: 'والكذاب مهين ذليل محتقر حتى وإن جاملوه'، هذا يدل على أن الكذب يعاقب صاحبه في:", options: ["الدنيا قبل الآخرة", "الآخرة فقط", "الدنيا إن اكتشف فقط", "لا عقوبة دنيوية للكذب"], correct: 0, unit: "الأولى" },
+                { q: "الحِلم في الاصطلاح يدور حول معنى:", options: ["الضعف والعجز", "ضعف الغضب", "ضبط النفس عند الغضب وترك الانتقام مع القدرة", "السكوت المطلق"], correct: 2, unit: "الأولى" },
+                { q: "عندما جبذ الأعرابي برداء النبي ﷺ حتى أثرت حاشية البرد في عاتقه، كان موقف النبي ﷺ تطبيقاً لخلق:", options: ["الشجاعة", "الحياء", "الحلم", "العفة"], correct: 2, unit: "الأولى" },
+                { q: "الغضب محمود إذا كان:", options: ["للنفس والانتقام لها", "لله إذا انتهكت حرماته", "لإثارة الرعب في الناس", "عند مخالفة الرأي"], correct: 1, unit: "الأولى" },
+                { q: "أرشد النبي ﷺ لتوقي الغضب بقوله: 'أعوذ بالله من الشيطان الرجيم' وبقوله:", options: ["اضرب شيئاً", 'إن واقف فليجلس، وإن قاعد فليضطجع', "اكثر من الأكل", "ارفع صوتك"], correct: 1, unit: "الأولى" },
+                { q: "قال ابن القيم: 'دخل النار ثلاثة أبواب...'، الباب الذي أورث العدوان على خلقه هو:", options: ["باب شهوة أورثت تقديم الهوى", "باب شبهة أورثت شكاً", "باب غضب", "باب بخل"], correct: 2, unit: "الأولى" },
+                { q: "العِفة لغة تدل على:", options: ["الإنفاق", "الكف عن القبيح", "الانتقام", "الصبر على البلاء"], correct: 1, unit: "الأولى" },
+                { q: "عفة المرأة المسلمة تشمل كل ما يلي ما عدا:", options: ["التبرج", "الخضوع بالقول", "مخالطة الرجال الأجانب", "الحشمة والاحتشام"], correct: 3, unit: "الأولى" },
+                { q: "قصة الثلاثة الذين أطبقت عليهم الصخرة في الغار، والذي ذكر أنه كفل يتيماً ثم أراد أن يفجر بها فقالت: اتق الله ولا تفض الخاتم إلا بحقه، تطبيق لخلق:", options: ["الصدق", "الحياء", "العفة", "الحلم"], correct: 2, unit: "الأولى" },
+                { q: "الحياء نوعان: غريزي ومكتسب، أيهما الذي جعله الشارع من الإيمان؟", options: ["الغريزي فقط", "المكتسب الذي ينطبع بالشخص حتى يصير كالغريزي", "كلاهما ليس من الإيمان", "الغريزي والمكتسب سواء"], correct: 1, unit: "الأولى" },
+                { q: "يُنهى الحياء عن طلب العلم أو الأمر بالمعروف إذا كان حياءً:", options: ["مكتسباً مراعياً لحق الله", "غريزياً يمنع من قول الحق", "خُلقاً راسخاً", "حياءً من الله"], correct: 1, unit: "الأولى" },
+                { q: "التواصي بالحق والتواصي بالصبر في سورة العصر يعني:", options: ["أن يوصي الإنسان نفسه فقط", "أن يتواصى أفراد المجتمع كلهم بالخير فيما بينهم", "التعاون على الإثم", "الصمت المطلق"], correct: 1, unit: "الأولى" },
+                { q: "دفع السيئة بالحسنة يحقق عدة مصالح، منها:", options: ["الانتقام العاجل", "تحويل العدو المسيء إلى ولي حميم", "إشاعة الخوف", "إظهار الضعف"], correct: 1, unit: "الأولى" },
+                { q: "وفقاً للمقرر، العفو والحلم يصبح مذموماً إذا:", options: ["أفضى إلى انتشار الظلم وتشجيع المعتدي", "كان ناشئاً عن قدرة", "صدر عن إيمان", "كان سبباً لنشر المحبة"], correct: 0, unit: "الأولى" },
+                { q: "من ترك الانتصار للحق لعجزه أو كسله أو ذله، فإنه:", options: ["يؤجر على حلمه", "لا يمدح لأنه لم يتركه اختياراً", "يكون من المتقين", "تسقط عنه العقوبة"], correct: 1, unit: "الأولى" },
+                { q: "قول الشاعر: (وإني لمحتاج إلى الجهل في بعض الأحيان أحوج)، يقصد بالجهل هنا:", options: ["السفه والوقاحة", "الشدة والحزم حين يفسد الحلم الأمر", "ترك العلم", "الغضب للنفس"], correct: 1, unit: "الأولى" },
+                { q: "أداء الأمانة حق لله وحق للعباد، يدخل في أمانات العباد:", options: ["الصلاة والصيام", "الأموال، الأسرار، الحقوق، والعقود", "التوحيد والعقيدة", "الأمر بالمعروف"], correct: 1, unit: "الأولى" },
+                { q: "من خصال النفاق العملي:", options: ["إذا ائتمن خان", "إذا أخطأ اعتذر", "إذا غضب تجاوز", "إذا وعد أنجز"], correct: 0, unit: "الأولى" },
+                { q: "في تنظيم العقود، حرّم الإسلام الغش والغرر وبيع ما ليس في ملك البائع من أجل:", options: ["تعقيد المعاملات", "نزع أسباب التباغض والتشاحن ونشر المحبة", "إثارة المنافسة", "تحقيق أرباح البائعين"], correct: 1, unit: "الأولى" },
+                { q: "نهى النبي ﷺ عن بيع الثمار حتى تزُهي (تحمر)، وذلك لضمان حق:", options: ["البائع فقط", "المشتري وإزالة الغرر", "التجار الوسطاء", "الفقراء"], correct: 1, unit: "الأولى" },
+                { q: "لا يحملنكم شنآن قوم على ألا تعدلوا، هذه الآية تؤسس لخلق:", options: ["الشهادة الصادقة ولو على عدو", "التعاون على الإثم", "ترك الشهادة بالكلية", "موالاة الأعداء"], correct: 0, unit: "الأولى" },
+                { q: "خير الشهداء عند الله هو:", options: ["الذي يشهد لصديقه", "الذي تأتيه الشهادة قبل أن يُسألها فيخبر بها", "الذي يشهد في المحكمة فقط", "الذي يشهد بعد إلحاح"], correct: 1, unit: "الأولى" },
+                { q: "إصلاح ذات البين يفضله النبي ﷺ على درجة الصلاة والصيام والصدقة لأنه:", options: ["أسهل العبادات", "يحفظ تماسك المجتمع ويمنع تفككه", "يكفر الذنوب فقط", "يرفع المال"], correct: 1, unit: "الأولى" },
+                { q: "في الوحدة الثانية، وصف الله للنبي ﷺ بأنه (على خلق عظيم) يدل على:", options: ["أن أخلاقه بشرية صرفة", "أن أخلاقه ربانية مستمدة من الوحي", "أنه يقلد أهل الجاهلية", "أن الخلق مقتصر على العبادات"], correct: 1, unit: "الثانية" },
+                { q: "كان النبي ﷺ يغضب لله ولا يغضب لنفسه، ومما يوضح ذلك:", options: ["غضبه عندما شق قميصه", "غضبه عندما لم يقسم له من الغنائم", "غضبه إذا انتهكت حرمات الله", "حزنه على فقدان ابنه"], correct: 2, unit: "الثانية" },
+                { q: "في أخلاق النبي مع أسرته، كان يصفه أصحابه بأنه:", options: ["شديد غليظ القلب", "أحسن الناس عشرة، يمزح ولا يقول إلا حقاً", "لا يجلس مع أهله", "يترك شؤون البيت بالكلية"], correct: 1, unit: "الثانية" },
+                { q: "من أخلاق النبي ﷺ مع المخالفين في العقيدة:", options: ["إجبارهم على الإسلام", "الدعوة بالحكمة والموعظة الحسنة والعفو عند المقدرة", "مقاطعتهم تماماً", "إهانة مقدساتهم"], correct: 1, unit: "الثانية" },
+                { q: "ماهية القيم الإسلامية تتميز بأنها:", options: ["مصدرها العرف المجتمعي المتغير", "مصدرها الوحي الإلهي الثابت", "مصدرها الفلسفة البشرية", "تخضع للاستفتاءات"], correct: 1, unit: "الثالثة" },
+                { q: "من خصائص القيم الإسلامية أنها شاملة ومتكاملة، وهذا يعني:", options: ["تغطي الجانب العبادي فقط", "تغطي علاقة الإنسان بربه وبنفسه وبالآخرين والكون", "تقتصر على المعاملات المالية", "تهتم بالجانب الروحي دون المادي"], correct: 1, unit: "الثالثة" },
+                { q: "العلاقة بين الأخلاق والقيم هي أن:", options: ["لا علاقة بينهما", "القيم هي المبادئ المجردة والأخلاق هي التطبيق العملي لها", "الأخلاق أعم من القيم", "القيم تختص بالفرد والأخلاق بالمجتمع"], correct: 1, unit: "الثالثة" },
+                { q: "تصنيف القيم الإسلامية يشمل القيم العقدية والتشريعية والأخلاقية، فالصدق يندرج تحت:", options: ["القيم العقدية", "القيم التشريعية", "القيم الأخلاقية", "القيم الجمالية"], correct: 2, unit: "الثالثة" },
+                { q: "تعظيم البلد الحرام وخدمة الحجاج تطبيق لقيمة:", options: ["الأمانة", "التكريم والتعظيم وشعائر الله", "النزاهة فقط", "العمل"], correct: 1, unit: "الرابعة" },
+                { q: "تعزيز سلوكيات المواطن الصالح تشمل:", options: ["الولاء للوطن، والمشاركة الإيجابية، والمحافظة على المرافق", "التبعية العمياء", "الإخلال بالأمن", "التخلف عن الواجبات"], correct: 0, unit: "الرابعة" },
+                { q: "الحث على العمل في الإسلام يعتبر:", options: ["ضرورة دنيوية فقط", "عبادة وتحقيقاً للاستخلاف في الأرض وكسباً للحلال", "دليلاً على ضعف التوكل", "مذموماً إذا طال"], correct: 1, unit: "الرابعة" },
+                { q: "تعزيز النزاهة ومحاربة الفساد تعني:", options: ["الشفافية والأمانة وتجنب الرشوة والاستغلال", "استغلال المنصب للمصلحة الشخصية", "قبول الهدية لقاء إنجاز معاملة", "التستر على أخطاء الزملاء"], correct: 0, unit: "الرابعة" }
+            ];
+
+            const screen = ref('start');
+            const questions = ref([]);
+            const currentIndex = ref(0);
+            const score = ref(0);
+            const timer = ref(30);
+            const isAnswered = ref(false);
+            const selectedOption = ref(null);
+            const userAnswers = ref([]);
+            let intervalId = null;
+
+            const currentQuestion = computed(() => questions.value[currentIndex.value] || {});
+            const percentage = computed(() => questions.value.length > 0 ? Math.round((score.value / questions.value.length) * 100) : 0);
+            
+            // إعدادات الدوائر
+            const radius = 40;
+            const circumference = 2 * Math.PI * radius;
+            const strokeDashoffset = computed(() => circumference - (percentage.value / 100) * circumference);
+            const timerOffset = computed(() => circumference - (timer.value / 30) * circumference);
+            const timerColor = computed(() => timer.value <= 5 ? '#ef4444' : '#10b981');
+            
+            const resultMessage = computed(() => {
+                if (percentage.value >= 90) return "🌟 أداء استثنائي! أنت قدوة في القيم والأخلاق";
+                if (percentage.value >= 70) return "💪 جيد جداً! مستوى أخلاقي رفيع";
+                if (percentage.value >= 50) return "📖 مقبول، راجع المقرر لتعزيز بنيانك الأخلاقي";
+                return "⚠️ تحتاج لمراجعة عميقة لمفاهيم القيم والأخلاق";
+            });
+
+            function shuffleArray(array) {
+                let currentIndex = array.length, randomIndex;
+                while (currentIndex !== 0) {
+                    randomIndex = Math.floor(Math.random() * currentIndex);
+                    currentIndex--;
+                    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+                }
+                return array;
+            }
+
+            function startQuiz() {
+                let tempQ = JSON.parse(JSON.stringify(questionsDB));
+                tempQ = shuffleArray(tempQ);
+                tempQ.forEach(q => {
+                    let correctAnswerText = q.options[q.correct];
+                    q.shuffledOptions = shuffleArray([...q.options]);
+                    q.newCorrectIndex = q.shuffledOptions.indexOf(correctAnswerText);
+                });
+                
+                questions.value = tempQ;
+                currentIndex.value = 0;
+                score.value = 0;
+                userAnswers.value = [];
+                screen.value = 'quiz';
+                startTimer();
+            }
+
+            function startTimer() {
+                clearInterval(intervalId);
+                timer.value = 30;
+                intervalId = setInterval(() => {
+                    if (timer.value > 0) {
+                        timer.value--;
+                    } else {
+                        clearInterval(intervalId);
+                        selectAnswer(-1);
+                    }
+                }, 1000);
+            }
+
+            function selectAnswer(index) {
+                if (isAnswered.value) return;
+                clearInterval(intervalId);
+                isAnswered.value = true;
+                selectedOption.value = index;
+
+                let isCorrect = index === currentQuestion.value.newCorrectIndex;
+                if (isCorrect) score.value++;
+
+                userAnswers.value.push({
+                    question: currentQuestion.value.q,
+                    selected: index === -1 ? "لم يتم الإجابة (انتهى الوقت)" : currentQuestion.value.shuffledOptions[index],
+                    correct: currentQuestion.value.shuffledOptions[currentQuestion.value.newCorrectIndex],
+                    isCorrect: isCorrect,
+                    unit: currentQuestion.value.unit
+                });
+            }
+
+            function nextQuestion() {
+                if (currentIndex.value < questions.value.length - 1) {
+                    currentIndex.value++;
+                    isAnswered.value = false;
+                    selectedOption.value = null;
+                    startTimer();
+                } else {
+                    showResults();
+                }
+            }
+
+            function showResults() {
+                screen.value = 'result';
+                if (percentage.value >= 90) celebrate();
+            }
+
+            function showReview() {
+                screen.value = 'review';
+            }
+
+            function resetQuiz() {
+                screen.value = 'start';
+                clearInterval(intervalId);
+            }
+
+            function celebrate() {
+                var duration = 3 * 1000;
+                var end = Date.now() + duration;
+                var interval = setInterval(function() {
+                    if (Date.now() > end) return clearInterval(interval);
+                    confetti({ startVelocity: 30, spread: 360, ticks: 60, shapes: ['square', 'circle'], colors: ['#047857', '#fbbf24', '#ffffff', '#10b981'], origin: { x: Math.random(), y: Math.random() * 0.5 - 0.2 } });
+                }, 200);
+            }
+
+            return {
+                screen, questions, currentIndex, score, timer, isAnswered, selectedOption, userAnswers,
+                currentQuestion, percentage, circumference, strokeDashoffset, timerOffset, timerColor, resultMessage,
+                startQuiz, selectAnswer, nextQuestion, showResults, showReview, resetQuiz
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
